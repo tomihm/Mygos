@@ -52,9 +52,14 @@ interface ForoApi {
 
 // Un solo cliente para toda la app, apuntando al backend de Mygos en Xano
 object ClienteApi {
-    val foro: ForoApi = Retrofit.Builder()
-        .baseUrl("https://x8ki-letl-twmt.n7.xano.io/api:Xp9Ijf0e/")
+    // Dominio de Xano. Las imagenes subidas quedan en este dominio + su path
+    const val DOMINIO = "https://x8ki-letl-twmt.n7.xano.io"
+
+    private val retrofit = Retrofit.Builder()
+        .baseUrl("$DOMINIO/api:Xp9Ijf0e/")
         .addConverterFactory(GsonConverterFactory.create())
         .build()
-        .create(ForoApi::class.java)
+
+    val foro: ForoApi = retrofit.create(ForoApi::class.java)
+    val mygos: MygosApi = retrofit.create(MygosApi::class.java)
 }
