@@ -23,8 +23,8 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
 | 🧭 | **Explorar eventos** con filtro por categoría (Todos, Música, Cine, Juegos) | ✅ Listo |
 | 👥 | **Tribus**: carrusel animado para elegir grupo (la tarjeta sale volando al unirte o saltar), detalle, unirse (una tribu por evento) y salir | ✅ Listo |
 | 🎉 | **¡Ya tienes tribu!** con animación de celebración | ✅ Listo |
-| 💬 | **Chat de la tribu** con mensajes en memoria | ✅ Listo |
-| 📷 | **Muro de la tribu**: subir fotos con la **cámara** y dar insignias | ✅ Listo |
+| 💬 | **Chat de la tribu** con mensajes guardados en Xano | ✅ Listo |
+| 📷 | **Muro de la tribu**: tomar fotos con la **cámara**, subirlas a Xano y dar insignias | ✅ Listo |
 | 📍 | **Modo encuentro**: distancia al lugar con **GPS**, "Ya llegué" y cómo llegar | ✅ Listo |
 | 🧑‍💼 | **Organizador**: publicar evento (con fecha y hora) y ver mis eventos | ✅ Listo |
 | 👤 | **Perfil** con foto, resumen y cerrar sesión | ✅ Listo |
@@ -38,10 +38,10 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
 - **Kotlin** + **Jetpack Compose** + **Material 3**
 - **MVVM**: cada pantalla tiene un `ViewModel` con su estado en `StateFlow`
 - **Navigation Compose** con transiciones animadas entre pantallas
-- **Room** (con KSP) para guardar las cuentas en el teléfono
 - **Cámara**: permiso `CAMERA` en tiempo de ejecución + `FileProvider` + `ActivityResultContracts.TakePicture`
 - **GPS**: permisos de ubicación + `FusedLocationProviderClient` (Google Play Services Location)
-- **Retrofit** + **Gson** para consumir la API REST del foro hecha en **Xano**, con corrutinas (`suspend`)
+- **Retrofit** + **Gson** para consumir la API REST hecha en **Xano**, con corrutinas (`suspend`). Todos los datos (cuentas, eventos, tribus, chat, muro y foro) se guardan en Xano
+- **SharedPreferences** solo para recordar quién tiene la sesión abierta en el teléfono
 - **Pruebas unitarias** con JUnit en `app/src/test`
 - Animaciones de Compose: `AnimatedVisibility`, `animateColorAsState`, `Animatable`, `spring`, `rememberInfiniteTransition`, `animateItem`
 - Modales: `AlertDialog` (salir de tribu, cerrar sesión), `DatePickerDialog` y selector de hora
@@ -53,10 +53,10 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
  
 ```
 app/src/main/java/com/example/mygos/
-├── MainActivity.kt, MygosApp.kt   # Entrada de la app; MygosApp crea la base de datos
+├── MainActivity.kt, MygosApp.kt   # Entrada de la app; MygosApp restaura la sesión
 ├── Datos.kt                       # Modelos: Usuario, Cuenta, Evento, Tribu, Publicacion, Mensaje
-├── data/                          # Room (entidad, DAO, base) y datos de ejemplo
-├── remote/ForoApi.kt              # Retrofit: endpoints de Xano, modelos del JSON y cliente
+├── data/                          # Datos de ejemplo para las previews
+├── remote/                        # Retrofit: endpoints de Xano (ForoApi, MygosApi), filas del JSON y cliente
 ├── repository/                    # Fuente de datos de cada tema (cuentas, eventos, tribus, chat, muro, foro)
 ├── validacion/Validaciones.kt     # Todas las reglas de los formularios, sin UI
 ├── viewmodel/                     # Un ViewModel por pantalla, con su estado
@@ -83,8 +83,8 @@ Cada pantalla tiene dos funciones: `XRuta` conecta el ViewModel y `XScreen` solo
 | 2.1.2 Formularios con validación visual | `ui/cuenta/CuentaScreen.kt`, `ui/eventos/PublicarEventoScreen.kt`, `CampoTexto` y `CampoSelector` en `ui/componentes` |
 | 2.2.1 Validación desacoplada | `validacion/Validaciones.kt` + ViewModels de formularios |
 | 2.2.2 Animaciones | tarjeta del carrusel en `ui/tribus/TribusScreen.kt`, celebración en `TribuScreen.kt`, transiciones en `Navegacion.kt`, sacudida en `CampoTexto`, error del login en `CuentaScreen.kt`, pulso en `EncuentroScreen.kt`, `animateItem` en chat |
-| 2.3.1 Modularidad y persistencia | paquetes de arriba + Room en `data/` |
-| API externa en Xano (7 endpoints) | `remote/ForoApi.kt`, `repository/ForoRepository.kt`, `viewmodel/ForoViewModel.kt`, `ui/foro/ForoScreen.kt` |
+| 2.3.1 Modularidad y persistencia | paquetes de arriba + todo guardado en Xano (`remote/`, `repository/`) |
+| API externa en Xano | `remote/ForoApi.kt`, `remote/MygosApi.kt`, `repository/`, `viewmodel/ForoViewModel.kt`, `ui/foro/ForoScreen.kt` |
 | Pruebas unitarias | `app/src/test/java/com/example/mygos/` |
 | APK firmado e ícono | `signingConfigs` en `app/build.gradle.kts`, `res/drawable/ic_launcher_*.xml` |
 | 2.4.1 Recursos del dispositivo | cámara en `ui/tribus/MuroScreen.kt`, GPS en `ui/tribus/EncuentroScreen.kt`, permisos en `AndroidManifest.xml` |
@@ -93,7 +93,32 @@ Cada pantalla tiene dos funciones: `XRuta` conecta el ViewModel y `XScreen` solo
  
 ## 🌐 API externa (Xano)
 
-El foro usa un backend propio hecho en [Xano](https://www.xano.com), con dos tablas: `publicacion` (titulo, cuerpo, autor) y `comentario` (publicacion_id, autor, texto). Xano genera los endpoints REST de cada tabla y los datos quedan guardados en la nube.
+Toda la app usa un backend propio hecho en [Xano](https://www.xano.com). Xano genera los endpoints REST de cada tabla y los datos quedan guardados en la nube. La app no tiene base de datos local.
+
+| Tabla | Campos | Repositorio |
+|---|---|---|
+| `usuario` | nombre, iniciales, color, correo, clave | `CuentaRepository` |
+| `evento` | titulo, organizador_id, fecha, lugar, latitud, longitud, asistentes (lista de id)… | `EventoRepository` |
+| `tribu` | evento_id, nombre, integrantes (lista de id), cupos, intereses, plan, afinidad | `TribuRepository` |
+| `foto_muro` | tribu_id, autor_id, foto (dirección de la imagen) | `MuroRepository` |
+| `mensaje` | tribu_id, autor_id, texto | `ChatRepository` |
+| `publicacion` | titulo, cuerpo, autor | `ForoRepository` |
+| `comentario` | publicacion_id, autor, texto | `ForoRepository` |
+
+Las personas se guardan por su id y el repositorio las cambia por el `Usuario` completo. Las fotos del muro se suben con `POST /subir_foto` (multipart) y en `foto_muro` queda la dirección donde quedó la imagen.
+
+| Método | Endpoint | Uso en la app |
+|---|---|---|
+| GET / POST | `/usuario` | Iniciar sesión, revisar correo repetido, crear cuenta |
+| GET | `/usuario/{id}` | Correo en el perfil |
+| GET / POST | `/evento` | Explorar, publicar evento |
+| GET | `/tribu`, `/tribu/{id}` | Tribus de cada evento, revisar cupos antes de unirse |
+| PATCH | `/tribu/{id}` | Unirse o salir de una tribu |
+| GET / POST | `/mensaje` | Chat de la tribu |
+| GET / POST | `/foto_muro` | Muro de la tribu |
+| POST | `/subir_foto` | Subir la imagen tomada con la cámara |
+
+Endpoints del foro:
 
 | # | Método | Endpoint | Uso en la app |
 |---|---|---|---|
@@ -105,7 +130,7 @@ El foro usa un backend propio hecho en [Xano](https://www.xano.com), con dos tab
 | 6 | GET | `/comentario` | Comentarios de la publicación abierta |
 | 7 | POST | `/comentario` | Comentar |
 
-Capas: `ForoScreen` (UI) → `ForoViewModel` (estado, validación y errores de conexión) → `ForoRepository` → `ForoApi` (Retrofit).
+Capas: pantalla (UI) → ViewModel (estado, validación y errores de conexión) → repositorio → `ForoApi` / `MygosApi` (Retrofit). Los repositorios guardan la última lista traída en un `StateFlow`, así las pantallas se actualizan solas después de cada cambio.
 
 ---
 
@@ -116,6 +141,7 @@ Capas: `ForoScreen` (UI) → `ForoViewModel` (estado, validación y errores de c
 ```
 
 - `ValidacionesTest`: correo, clave, fecha y título de publicación.
+- `UnirseTribuTest`: no deja unirse a una tribu llena ni a una segunda tribu del mismo evento.
 - `ForoRepositoryTest`: usa una API falsa (sin internet) para revisar que las publicaciones más nuevas van primero, que al publicar se envía el texto sin espacios sobrantes y que solo llegan los comentarios de la publicación abierta.
 
 ---
@@ -140,7 +166,7 @@ El ícono es propio: los dos anillos de la bienvenida (amarillo y naranja) sobre
    git clone https://github.com/tomihm/Mygos.git
 ```
 2. Ábrelo en **Android Studio** y espera a que sincronice Gradle.
-3. Ejecuta en un emulador o dispositivo con **Android 7.0 (API 24)** o superior.
+3. Ejecuta en un emulador o dispositivo con **Android 7.0 (API 24)** o superior, con internet (los datos vienen de Xano).
 4. Entra con una cuenta de prueba (`vale@mygos.cl`, `nico@mygos.cl` o `cami@mygos.cl`, clave `1234`) o crea una.
 5. Para probar el modo encuentro en el emulador: **Extended controls → Location**, fija un punto cerca de Santiago centro.
  
@@ -148,7 +174,6 @@ El ícono es propio: los dos anillos de la bienvenida (amarillo y naranja) sobre
  
 ## 🗺️ Próximos pasos
  
-- [ ] Guardar eventos, tribus, mensajes y fotos en Room (hoy viven en memoria)
 - [ ] Ubicación real del evento al publicarlo
 - [ ] Ordenar eventos por fecha
 - [ ] Mapa dentro del modo encuentro
