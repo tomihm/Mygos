@@ -1,5 +1,6 @@
 package com.example.mygos.ui.eventos
 
+import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -35,6 +37,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
@@ -74,7 +77,14 @@ fun ExplorarRuta(
     onIrASeccion: (Seccion) -> Unit,
     viewModel: ExplorarViewModel = viewModel { ExplorarViewModel(usuario.id) }
 ) {
+    val context = LocalContext.current
     val estado by viewModel.estado.collectAsState()
+    LaunchedEffect(estado.error) {
+        if (estado.error.isNotEmpty()) {
+            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            viewModel.errorMostrado()
+        }
+    }
     ExplorarScreen(
         usuario = usuario,
         estado = estado,

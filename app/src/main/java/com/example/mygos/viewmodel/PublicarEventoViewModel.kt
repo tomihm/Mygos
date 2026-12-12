@@ -1,15 +1,17 @@
 package com.example.mygos.viewmodel
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.example.mygos.Usuario
 import com.example.mygos.repository.EventoRepository
 import com.example.mygos.validacion.Validaciones
+import java.util.Calendar
+import java.util.TimeZone
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import java.util.Calendar
-import java.util.TimeZone
+import kotlinx.coroutines.launch
 
 data class PublicarEventoEstado(
     val titulo: String = "",
@@ -23,7 +25,9 @@ data class PublicarEventoEstado(
     val errorHora: String = "",
     val errorLugar: String = "",
     val errorDescripcion: String = "",
-    val publicado: Boolean = false
+    val publicado: Boolean = false,
+    val enviando: Boolean = false,
+    val error: String = ""
 )
 
 class PublicarEventoViewModel(private val organizador: Usuario) : ViewModel() {
@@ -75,8 +79,20 @@ class PublicarEventoViewModel(private val organizador: Usuario) : ViewModel() {
             _estado.value = conErrores
             return
         }
-        EventoRepository.publicar(actual.titulo, actual.categoria, actual.fecha, actual.hora, actual.lugar, actual.descripcion, organizador)
-        _estado.value = conErrores.copy(publicado = true)
+        if (actual.enviando) return
+        _estado.value = conErrores.copy(enviando = true)
+        viewModelScope.launch {
+            try {
+                EventoRepository.publicar(actual.titulo, actual.categoria, actual.fecha, actual.hora, actual.lugar, actual.descripcion, organizador)
+                _estado.update { it.copy(publicado = true, enviando = false) }
+            } catch (e: Exception) {
+                _estado.update { it.copy(enviando = false, error = SIN_CONEXION) }
+            }
+        }
+    }
+
+    fun errorMostrado() {
+        _estado.update { it.copy(error = "") }
     }
 
     // El DatePicker trabaja con la medianoche UTC; se arma la de hoy (segun el telefono) para poder comparar

@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class TribuDetalleEstado(
     val tribu: Tribu? = null,
@@ -44,11 +45,17 @@ class TribuDetalleViewModel(tribuId: Int, private val usuario: Usuario) : ViewMo
 
     fun unirse() {
         val tribu = estado.value.tribu ?: return
-        if (TribuRepository.unirse(tribu, usuario)) {
-            local.update { it.copy(unido = true) }
-        } else {
-            val mensaje = if (estado.value.evento?.yaTienesTribu == true) "Ya tienes tribu en este evento" else "Esta tribu ya está llena"
-            local.update { it.copy(error = mensaje) }
+        viewModelScope.launch {
+            try {
+                if (TribuRepository.unirse(tribu, usuario)) {
+                    local.update { it.copy(unido = true) }
+                } else {
+                    val mensaje = if (estado.value.evento?.yaTienesTribu == true) "Ya tienes tribu en este evento" else "Esta tribu ya está llena"
+                    local.update { it.copy(error = mensaje) }
+                }
+            } catch (e: Exception) {
+                local.update { it.copy(error = SIN_CONEXION) }
+            }
         }
     }
 
@@ -67,8 +74,14 @@ class TribuDetalleViewModel(tribuId: Int, private val usuario: Usuario) : ViewMo
 
     fun salir() {
         val tribu = estado.value.tribu ?: return
-        TribuRepository.salir(tribu, usuario)
-        local.update { it.copy(confirmarSalida = false) }
+        viewModelScope.launch {
+            try {
+                TribuRepository.salir(tribu, usuario)
+                local.update { it.copy(confirmarSalida = false) }
+            } catch (e: Exception) {
+                local.update { it.copy(confirmarSalida = false, error = SIN_CONEXION) }
+            }
+        }
     }
 
     fun errorMostrado() {

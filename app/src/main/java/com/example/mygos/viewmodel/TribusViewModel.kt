@@ -13,6 +13,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 
 data class TribusEstado(
     val evento: Evento? = null,
@@ -47,11 +48,17 @@ class TribusViewModel(eventoId: Int) : ViewModel() {
 
     fun unirse(usuario: Usuario) {
         val tribu = estado.value.tribuActual ?: return
-        if (TribuRepository.unirse(tribu, usuario)) {
-            local.update { it.copy(unidoA = tribu) }
-        } else {
-            val mensaje = if (estado.value.evento?.yaTienesTribu == true) "Ya tienes tribu en este evento" else "Esta tribu ya está llena"
-            local.update { it.copy(error = mensaje) }
+        viewModelScope.launch {
+            try {
+                if (TribuRepository.unirse(tribu, usuario)) {
+                    local.update { it.copy(unidoA = tribu) }
+                } else {
+                    val mensaje = if (estado.value.evento?.yaTienesTribu == true) "Ya tienes tribu en este evento" else "Esta tribu ya está llena"
+                    local.update { it.copy(error = mensaje) }
+                }
+            } catch (e: Exception) {
+                local.update { it.copy(error = SIN_CONEXION) }
+            }
         }
     }
 
