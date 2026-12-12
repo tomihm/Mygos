@@ -38,6 +38,7 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -82,6 +83,7 @@ import com.example.mygos.valeM
 import com.example.mygos.viewmodel.MuroEstado
 import com.example.mygos.viewmodel.MuroViewModel
 import java.io.File
+import java.net.URL
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -102,10 +104,20 @@ fun MuroRuta(
     var fotoPendiente by rememberSaveable { mutableStateOf<String?>(null) }
     var permisoNegado by remember { mutableStateOf(false) }
 
+    LaunchedEffect(estado.error) {
+        if (estado.error.isNotEmpty()) {
+            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            viewModel.errorMostrado()
+        }
+    }
+
     // TakePicture abre la app de camara y avisa con true si la foto quedo guardada en el archivo
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { guardada ->
         val foto = fotoPendiente
-        if (guardada && foto != null) viewModel.publicarFoto(foto)
+        if (guardada && foto != null) {
+            Toast.makeText(context, "Subiendo foto…", Toast.LENGTH_SHORT).show()
+            viewModel.publicarFoto(foto, context.contentResolver)
+        }
         fotoPendiente = null
     }
 
@@ -280,7 +292,7 @@ fun CasillaFoto(publicacion: Publicacion, modifier: Modifier = Modifier) {
             .rayas()
     ) {
         if (publicacion.foto != null) {
-            val imagen = fotoDesdeUri(publicacion.foto)
+            val imagen = fotoDesdeXano(publicacion.foto)
             if (imagen != null) {
                 Image(bitmap = imagen, contentDescription = "Foto de ${publicacion.autor.nombre}", contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
             }
@@ -298,17 +310,17 @@ fun CasillaFoto(publicacion: Publicacion, modifier: Modifier = Modifier) {
     }
 }
 
-// Lee la foto fuera del hilo principal para no trabar la pantalla.
-// inSampleSize = 4 la carga a un cuarto del tamano: una casilla chica no necesita los 12 megapixeles
+// Descarga la foto desde Xano fuera del hilo principal para no trabar la pantalla.
+// Si no se puede descargar queda null y la casilla se pinta con el color del autor
 // No se corrige la rotacion de la foto. Si en algun telefono sale girada, se puede leer con ExifInterface
 @Composable
-fun fotoDesdeUri(direccion: String): ImageBitmap? {
-    val context = LocalContext.current
+fun fotoDesdeXano(direccion: String): ImageBitmap? {
     val imagen by produceState<ImageBitmap?>(null, direccion) {
         value = withContext(Dispatchers.IO) {
-            val opciones = BitmapFactory.Options().apply { inSampleSize = 4 }
-            context.contentResolver.openInputStream(Uri.parse(direccion))?.use { entrada ->
-                BitmapFactory.decodeStream(entrada, null, opciones)?.asImageBitmap()
+            try {
+                URL(direccion).openStream().use { entrada -> BitmapFactory.decodeStream(entrada)?.asImageBitmap() }
+            } catch (e: Exception) {
+                null
             }
         }
     }
