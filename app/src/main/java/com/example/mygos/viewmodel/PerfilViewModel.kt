@@ -24,9 +24,10 @@ class PerfilViewModel(usuarioId: Int) : ViewModel() {
 
     private val confirmarCierre = MutableStateFlow(false)
 
-    // El correo se lee una vez de Room; las tribus y eventos se actualizan solos
+    // El correo se lee una vez de Xano; las tribus y eventos se actualizan solos
     val estado: StateFlow<PerfilEstado> = combine(
-        flow { emit(CuentaRepository.correoDe(usuarioId)) },
+        // Si no hay internet el perfil se muestra igual, sin el correo
+        flow { emit(try { CuentaRepository.correoDe(usuarioId) } catch (e: Exception) { "" }) },
         TribuRepository.misTribus(usuarioId),
         EventoRepository.deOrganizador(usuarioId),
         confirmarCierre

@@ -28,7 +28,7 @@ data class ForoEstado(
     val errorComentario: String = ""
 )
 
-private const val SIN_CONEXION = "No se pudo conectar. Revisa tu internet"
+const val SIN_CONEXION = "No se pudo conectar. Revisa tu internet"
 
 class ForoViewModel(
     private val autor: String,

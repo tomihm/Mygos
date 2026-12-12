@@ -1,6 +1,5 @@
 package com.example.mygos.data
 
-import com.example.mygos.Cuenta
 import com.example.mygos.Evento
 import com.example.mygos.Mensaje
 import com.example.mygos.Publicacion
@@ -18,14 +17,8 @@ import com.example.mygos.rodriF
 import com.example.mygos.sofiB
 import com.example.mygos.valeM
 
-// Datos de ejemplo. Las cuentas se guardan en Room la primera vez que se abre la app,
-// los eventos y tribus se quedan en memoria. Las previews de las pantallas tambien los usan
-
-val cuentasIniciales = listOf(
-    Cuenta("vale@mygos.cl", "1234", valeM),
-    Cuenta("nico@mygos.cl", "1234", nicoT),
-    Cuenta("cami@mygos.cl", "1234", camiR)
-)
+// Datos de ejemplo para las previews de las pantallas. Son los mismos que estan cargados en Xano,
+// pero la app no los usa: todo lo que muestra lo trae de Xano
 
 val eventosIniciales = listOf(
     Evento(
@@ -149,10 +142,3 @@ val mensajesIniciales = listOf(
     Mensaje(3, 2, rodriF, "¿Nos juntamos frente al escenario a las 16:45?"),
     Mensaje(4, 2, daniK, "Dale, yo llego un poco antes para guardar lugar.")
 )
-
-// Guarda las cuentas de prueba solo si la tabla esta vacia (primera vez que se abre la app)
-suspend fun precargar(db: MygosDatabase) {
-    val dao = db.cuentaDao()
-    if (dao.contarCuentas() > 0) return
-    dao.insertarCuentas(cuentasIniciales.map { it.aEntidad() })
-}

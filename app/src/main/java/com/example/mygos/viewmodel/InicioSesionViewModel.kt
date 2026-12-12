@@ -46,11 +46,15 @@ class InicioSesionViewModel : ViewModel() {
         if (errorCorreo.isNotEmpty() || errorClave.isNotEmpty()) return
 
         viewModelScope.launch {
-            val usuario = CuentaRepository.iniciarSesion(actual.correo.trim(), actual.clave)
-            if (usuario == null) {
-                _estado.update { it.copy(error = "Correo o contraseña incorrectos") }
-            } else {
-                _estado.update { it.copy(entro = true) }
+            try {
+                val usuario = CuentaRepository.iniciarSesion(actual.correo.trim(), actual.clave)
+                if (usuario == null) {
+                    _estado.update { it.copy(error = "Correo o contraseña incorrectos") }
+                } else {
+                    _estado.update { it.copy(entro = true) }
+                }
+            } catch (e: Exception) {
+                _estado.update { it.copy(error = SIN_CONEXION) }
             }
         }
     }

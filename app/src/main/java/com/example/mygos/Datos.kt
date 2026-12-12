@@ -51,7 +51,7 @@ data class Tribu(
     val afinidad: Int
 )
 
-// foto es la direccion (Uri) de la foto tomada con la camara. Las de ejemplo no tienen foto y se pintan con el color del autor
+// foto es la direccion de la imagen guardada en Xano. Las de ejemplo no tienen foto y se pintan con el color del autor
 data class Publicacion(val id: Int, val tribuId: Int, val autor: Usuario, val foto: String?)
 
 data class Mensaje(val id: Int, val tribuId: Int, val autor: Usuario, val texto: String)
@@ -60,13 +60,17 @@ val valeM = Usuario(1, "Vale_M", "VM", Rosado, R.drawable.perfil_vale)
 val nicoT = Usuario(2, "Nico.T", "NT", Azul, R.drawable.perfil_nico)
 val camiR = Usuario(3, "Cami_R", "CR", Morado, R.drawable.perfil_cami)
 
-// Estos no tienen cuenta. Parten en 101 para no chocar con los id que Room da a las cuentas nuevas (4, 5, 6...)
-val anaL = Usuario(101, "Ana.L", "AL", Dorado, R.drawable.perfil_ana)
-val sofiB = Usuario(102, "Sofi.B", "SB", Turquesa, R.drawable.perfil_sofi)
-val rodriF = Usuario(103, "Rodri.F", "RF", Ladrillo, R.drawable.perfil_rodri)
-val daniK = Usuario(104, "Dani.K", "DK", AzulGris, R.drawable.perfil_dani)
-val juanP = Usuario(105, "Juan.P", "JP", VerdeBosque, R.drawable.perfil_juan)
+// Las mismas personas que estan en la tabla usuario de Xano, con el mismo id.
+// Las previews las usan y de aqui sale la foto de perfil de cada una (Xano no guarda fotos de perfil)
+// Estos no tienen cuenta: en Xano su correo y clave quedan vacios
+val anaL = Usuario(4, "Ana.L", "AL", Dorado, R.drawable.perfil_ana)
+val sofiB = Usuario(5, "Sofi.B", "SB", Turquesa, R.drawable.perfil_sofi)
+val rodriF = Usuario(6, "Rodri.F", "RF", Ladrillo, R.drawable.perfil_rodri)
+val daniK = Usuario(7, "Dani.K", "DK", AzulGris, R.drawable.perfil_dani)
+val juanP = Usuario(8, "Juan.P", "JP", VerdeBosque, R.drawable.perfil_juan)
 
-val productoraSonora = Usuario(106, "Productora Sonora", "PS", AzulClaro)
-val cineclubNorte = Usuario(107, "Cineclub Norte", "CN", Morado)
-val ludotecaCentral = Usuario(108, "Ludoteca Central", "LC", VerdeBosque)
+val productoraSonora = Usuario(9, "Productora Sonora", "PS", AzulClaro)
+val cineclubNorte = Usuario(10, "Cineclub Norte", "CN", Morado)
+val ludotecaCentral = Usuario(11, "Ludoteca Central", "LC", VerdeBosque)
+
+val personasDeEjemplo = listOf(valeM, nicoT, camiR, anaL, sofiB, rodriF, daniK, juanP, productoraSonora, cineclubNorte, ludotecaCentral)

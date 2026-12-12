@@ -61,11 +61,15 @@ class CrearCuentaViewModel : ViewModel() {
 
         guardando = viewModelScope.launch {
             val correo = actual.correo.trim()
-            if (CuentaRepository.existeCorreo(correo)) {
-                _estado.update { it.copy(errorCorreo = "Ya existe una cuenta con ese correo") }
-            } else {
-                CuentaRepository.crearCuenta(actual.nombre.trim(), correo, actual.clave)
-                _estado.update { it.copy(creada = true) }
+            try {
+                if (CuentaRepository.existeCorreo(correo)) {
+                    _estado.update { it.copy(errorCorreo = "Ya existe una cuenta con ese correo") }
+                } else {
+                    CuentaRepository.crearCuenta(actual.nombre.trim(), correo, actual.clave)
+                    _estado.update { it.copy(creada = true) }
+                }
+            } catch (e: Exception) {
+                _estado.update { it.copy(errorCorreo = SIN_CONEXION) }
             }
         }
     }
