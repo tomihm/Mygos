@@ -102,15 +102,6 @@ fun EventoScreen(evento: Evento, onVolver: () -> Unit, onBuscarTribu: () -> Unit
                             )
                         )
                 )
-                BotonCircular(
-                    icono = Icons.AutoMirrored.Filled.ArrowBack,
-                    descripcion = "Volver",
-                    onClick = onVolver,
-                    fondo = Fondo.copy(alpha = 0.55f),
-                    modifier = Modifier
-                        .statusBarsPadding()
-                        .padding(start = 16.dp, top = 10.dp)
-                )
                 Box(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
@@ -232,6 +223,23 @@ fun EventoScreen(evento: Evento, onVolver: () -> Unit, onBuscarTribu: () -> Unit
                 // espacio para que el boton de abajo no tape la tarjeta amarilla
                 Spacer(modifier = Modifier.height(110.dp))
             }
+        }
+
+        // Fuera del scroll para que el boton quede fijo y no pase por encima de la hora del telefono.
+        // El degradado oscurece la barra de estado cuando el texto sube por debajo
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(Brush.verticalGradient(0f to Fondo.copy(alpha = 0.85f), 1f to Fondo.copy(alpha = 0f)))
+                .statusBarsPadding()
+                .padding(start = 16.dp, top = 10.dp, bottom = 14.dp)
+        ) {
+            BotonCircular(
+                icono = Icons.AutoMirrored.Filled.ArrowBack,
+                descripcion = "Volver",
+                onClick = onVolver,
+                fondo = Fondo.copy(alpha = 0.55f)
+            )
         }
 
         Box(
