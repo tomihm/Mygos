@@ -4,6 +4,10 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.Settings
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -57,6 +61,8 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -449,8 +455,9 @@ fun Titulo(normal: String, cursiva: String) {
     )
 }
 
+// grande = true para mostrar un numero, como las estadisticas del perfil
 @Composable
-fun CajaDato(titulo: String, valor: String, modifier: Modifier = Modifier) {
+fun CajaDato(titulo: String, valor: String, modifier: Modifier = Modifier, grande: Boolean = false) {
     Column(
         modifier = modifier
             .clip(RoundedCornerShape(16.dp))
@@ -459,8 +466,26 @@ fun CajaDato(titulo: String, valor: String, modifier: Modifier = Modifier) {
     ) {
         Text(titulo, color = TextoGris, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp, letterSpacing = 0.66.sp)
         Spacer(modifier = Modifier.height(4.dp))
-        Text(valor, color = TextoClaro, fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 14.sp)
+        Text(valor, color = TextoClaro, fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = if (grande) 30.sp else 14.sp)
     }
+}
+
+// Bloque gris que late suave mientras los datos llegan de Xano. Tiene la forma de lo que va a aparecer
+@Composable
+fun Esqueleto(modifier: Modifier = Modifier, forma: Shape = RoundedCornerShape(16.dp)) {
+    val latido = rememberInfiniteTransition(label = "esqueleto")
+    val alfa by latido.animateFloat(
+        initialValue = 0.45f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(tween(800), RepeatMode.Reverse),
+        label = "alfa"
+    )
+    Box(
+        modifier = modifier
+            .clip(forma)
+            .graphicsLayer { alpha = alfa }
+            .background(BotonOscuro)
+    )
 }
 
 @Composable

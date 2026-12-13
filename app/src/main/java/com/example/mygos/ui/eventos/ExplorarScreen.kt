@@ -25,6 +25,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
+import androidx.compose.material.icons.filled.CloudOff
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -52,6 +53,8 @@ import com.example.mygos.Usuario
 import com.example.mygos.data.eventosIniciales
 import com.example.mygos.ui.componentes.Avatar
 import com.example.mygos.ui.componentes.BarraInferior
+import com.example.mygos.ui.componentes.BotonContorno
+import com.example.mygos.ui.componentes.Esqueleto
 import com.example.mygos.ui.componentes.Filtros
 import com.example.mygos.ui.componentes.Seccion
 import com.example.mygos.ui.theme.Amarillo
@@ -90,7 +93,8 @@ fun ExplorarRuta(
         estado = estado,
         onElegirCategoria = viewModel::elegirCategoria,
         onVerEvento = onVerEvento,
-        onIrASeccion = onIrASeccion
+        onIrASeccion = onIrASeccion,
+        onReintentar = viewModel::cargar
     )
 }
 
@@ -100,7 +104,8 @@ fun ExplorarScreen(
     estado: ExplorarEstado,
     onElegirCategoria: (String) -> Unit,
     onVerEvento: (Evento) -> Unit,
-    onIrASeccion: (Seccion) -> Unit
+    onIrASeccion: (Seccion) -> Unit,
+    onReintentar: () -> Unit = {}
 ) {
 
     Column(
@@ -125,11 +130,43 @@ fun ExplorarScreen(
                     onSeleccionar = onElegirCategoria
                 )
             }
-            items(estado.eventos) { evento ->
-                TarjetaEvento(evento, onClick = { onVerEvento(evento) })
+            if (estado.cargando && estado.eventos.isEmpty()) {
+                items(2) {
+                    Esqueleto(
+                        Modifier
+                            .padding(horizontal = 20.dp)
+                            .fillMaxWidth()
+                            .height(246.dp),
+                        RoundedCornerShape(26.dp)
+                    )
+                }
+            } else if (estado.eventos.isEmpty()) {
+                item { SinEventos(onReintentar) }
+            }
+            items(estado.eventos, key = { it.id }) { evento ->
+                TarjetaEvento(evento, onClick = { onVerEvento(evento) }, modifier = Modifier.animateItem())
             }
         }
         BarraInferior(actual = Seccion.EVENTOS, misTribus = estado.misTribus, onIr = onIrASeccion)
+    }
+}
+
+// Si Xano no respondio no hay eventos que mostrar; se ofrece volver a intentarlo
+@Composable
+fun SinEventos(onReintentar: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Filled.CloudOff, contentDescription = null, tint = TextoGris, modifier = Modifier.size(44.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("No pudimos cargar los eventos", color = TextoClaro, fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text("Revisa tu conexión y vuelve a intentarlo.", color = TextoSuave, fontFamily = Nunito, fontSize = 14.sp)
+        Spacer(modifier = Modifier.height(16.dp))
+        BotonContorno(texto = "Reintentar", onClick = onReintentar)
     }
 }
 
@@ -176,10 +213,10 @@ fun Encabezado(usuario: Usuario) {
 
 
 @Composable
-fun TarjetaEvento(evento: Evento, onClick: () -> Unit) {
+fun TarjetaEvento(evento: Evento, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val forma = RoundedCornerShape(26.dp)
     Column(
-        modifier = Modifier
+        modifier = modifier
             .padding(horizontal = 20.dp)
             .fillMaxWidth()
             .clip(forma)
