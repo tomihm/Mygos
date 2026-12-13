@@ -172,8 +172,8 @@ fun PerfilScreen(
             Column(modifier = Modifier.padding(horizontal = 20.dp)) {
                 Spacer(modifier = Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    CajaDato("TRIBUS", "${estado.tribus}", Modifier.weight(1f))
-                    CajaDato("EVENTOS PUBLICADOS", "${estado.eventos}", Modifier.weight(1f))
+                    CajaDato("TRIBUS", "${estado.tribus}", Modifier.weight(1f), grande = true)
+                    CajaDato("EVENTOS PUBLICADOS", "${estado.eventos}", Modifier.weight(1f), grande = true)
                 }
                 Spacer(modifier = Modifier.height(22.dp))
                 Subtitulo("Como organizador")

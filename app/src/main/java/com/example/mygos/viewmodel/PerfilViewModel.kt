@@ -26,8 +26,12 @@ class PerfilViewModel(usuarioId: Int) : ViewModel() {
 
     // El correo se lee una vez de Xano; las tribus y eventos se actualizan solos
     val estado: StateFlow<PerfilEstado> = combine(
+        // Parte vacio para no esperar a Xano: las tribus y eventos se ven al tiro y el correo aparece cuando llega.
         // Si no hay internet el perfil se muestra igual, sin el correo
-        flow { emit(try { CuentaRepository.correoDe(usuarioId) } catch (e: Exception) { "" }) },
+        flow {
+            emit("")
+            emit(try { CuentaRepository.correoDe(usuarioId) } catch (e: Exception) { "" })
+        },
         TribuRepository.misTribus(usuarioId),
         EventoRepository.deOrganizador(usuarioId),
         confirmarCierre
