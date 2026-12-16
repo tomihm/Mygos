@@ -1,5 +1,16 @@
 package com.example.mygos.ui.eventos
 
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.input.ImeAction
 import android.widget.Toast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -92,6 +103,7 @@ fun ExplorarRuta(
         usuario = usuario,
         estado = estado,
         onElegirCategoria = viewModel::elegirCategoria,
+        onBuscar = viewModel::buscar,
         onVerEvento = onVerEvento,
         onIrASeccion = onIrASeccion,
         onReintentar = viewModel::cargar
@@ -105,6 +117,7 @@ fun ExplorarScreen(
     onElegirCategoria: (String) -> Unit,
     onVerEvento: (Evento) -> Unit,
     onIrASeccion: (Seccion) -> Unit,
+    onBuscar: (String) -> Unit = {},
     onReintentar: () -> Unit = {}
 ) {
 
@@ -124,6 +137,9 @@ fun ExplorarScreen(
                 Encabezado(usuario)
             }
             item {
+                Buscador(estado.busqueda, onBuscar)
+            }
+            item {
                 Filtros(
                     categorias = estado.categorias,
                     seleccionada = estado.categoria,
@@ -140,6 +156,8 @@ fun ExplorarScreen(
                         RoundedCornerShape(26.dp)
                     )
                 }
+            } else if (estado.eventos.isEmpty() && (estado.busqueda.isNotBlank() || estado.categoria != "Todos")) {
+                item { SinResultados(onLimpiar = { onBuscar(""); onElegirCategoria("Todos") }) }
             } else if (estado.eventos.isEmpty()) {
                 item { SinEventos(onReintentar) }
             }
@@ -148,6 +166,60 @@ fun ExplorarScreen(
             }
         }
         BarraInferior(actual = Seccion.EVENTOS, misTribus = estado.misTribus, onIr = onIrASeccion)
+    }
+}
+
+@Composable
+fun Buscador(texto: String, onCambio: (String) -> Unit) {
+    val teclado = LocalSoftwareKeyboardController.current
+    TextField(
+        value = texto,
+        onValueChange = onCambio,
+        placeholder = { Text("Busca un evento, lugar u organizador", fontFamily = Nunito, color = TextoGris) },
+        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null, tint = TextoGris) },
+        trailingIcon = {
+            if (texto.isNotEmpty()) {
+                IconButton(onClick = { onCambio("") }) {
+                    Icon(Icons.Filled.Close, contentDescription = "Borrar búsqueda", tint = TextoGris)
+                }
+            }
+        },
+        singleLine = true,
+        textStyle = TextStyle(fontFamily = Nunito, fontWeight = FontWeight.Bold, fontSize = 15.sp),
+        keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+        keyboardActions = KeyboardActions(onSearch = { teclado?.hide() }),
+        shape = CircleShape,
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = Tarjeta,
+            unfocusedContainerColor = Tarjeta,
+            focusedTextColor = TextoClaro,
+            unfocusedTextColor = TextoClaro,
+            cursorColor = Naranja,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent
+        ),
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp)
+    )
+}
+
+// La busqueda o el filtro no encontraron nada; se ofrece limpiar para ver todo de nuevo
+@Composable
+fun SinResultados(onLimpiar: () -> Unit) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 20.dp, vertical = 40.dp),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        Icon(Icons.Filled.SearchOff, contentDescription = null, tint = TextoGris, modifier = Modifier.size(44.dp))
+        Spacer(modifier = Modifier.height(12.dp))
+        Text("No encontramos eventos", color = TextoClaro, fontFamily = Nunito, fontWeight = FontWeight.Black, fontSize = 17.sp)
+        Spacer(modifier = Modifier.height(4.dp))
+        Text("Prueba con otra palabra o categoría.", color = TextoSuave, fontFamily = Nunito, fontSize = 14.sp)
+        Spacer(modifier = Modifier.height(16.dp))
+        BotonContorno(texto = "Ver todos los eventos", onClick = onLimpiar)
     }
 }
 

@@ -12,10 +12,12 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.text.Normalizer
 
 data class ExplorarEstado(
     val categorias: List<String> = EventoRepository.categorias,
     val categoria: String = "Todos",
+    val busqueda: String = "",
     val eventos: List<Evento> = emptyList(),
     val misTribus: Int = 0,
     val error: String = "",
@@ -26,6 +28,7 @@ data class ExplorarEstado(
 class ExplorarViewModel(usuarioId: Int) : ViewModel() {
 
     private val categoria = MutableStateFlow("Todos")
+    private val busqueda = MutableStateFlow("")
     private val error = MutableStateFlow("")
     private val cargando = MutableStateFlow(true)
 
@@ -49,19 +52,22 @@ class ExplorarViewModel(usuarioId: Int) : ViewModel() {
         }
     }
 
-    // combine: se recalcula cuando cambia la categoria, los eventos o las tribus del usuario
+    // combine: se recalcula cuando cambia la categoria, la busqueda, los eventos o las tribus del usuario.
+    // La categoria y la busqueda van juntas porque combine recibe hasta 5 flujos
     val estado: StateFlow<ExplorarEstado> = combine(
-        categoria,
+        combine(categoria, busqueda) { c, b -> c to b },
         EventoRepository.eventos(),
         TribuRepository.misTribus(usuarioId),
         error,
         cargando
-    ) { elegida, eventos, misTribus, mensaje, cargandoAhora ->
+    ) { (elegida, texto), eventos, misTribus, mensaje, cargandoAhora ->
         // Los eventos que ya pasaron no se muestran
         val proximos = eventos.filter { !it.pasado }
+        val deCategoria = if (elegida == "Todos") proximos else proximos.filter { it.categoria == elegida }
         ExplorarEstado(
             categoria = elegida,
-            eventos = if (elegida == "Todos") proximos else proximos.filter { it.categoria == elegida },
+            busqueda = texto,
+            eventos = deCategoria.filter { coincide(it, texto) },
             misTribus = misTribus.size,
             error = mensaje,
             cargando = cargandoAhora
@@ -72,7 +78,22 @@ class ExplorarViewModel(usuarioId: Int) : ViewModel() {
         categoria.value = nueva
     }
 
+    fun buscar(texto: String) {
+        busqueda.value = texto
+    }
+
     fun errorMostrado() {
         error.value = ""
     }
+}
+
+// Busca en el nombre, el lugar y el organizador, sin importar mayusculas ni tildes
+fun coincide(evento: Evento, texto: String): Boolean {
+    val buscado = sinTildes(texto.trim())
+    if (buscado.isEmpty()) return true
+    return listOf(evento.titulo, evento.lugar, evento.organizador.nombre).any { sinTildes(it).contains(buscado) }
+}
+
+private fun sinTildes(texto: String): String {
+    return Normalizer.normalize(texto.lowercase(), Normalizer.Form.NFD).replace(Regex("\\p{Mn}"), "")
 }
