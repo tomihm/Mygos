@@ -23,6 +23,7 @@ import com.example.mygos.ui.eventos.ExplorarRuta
 import com.example.mygos.ui.eventos.MisEventosRuta
 import com.example.mygos.ui.eventos.PublicarEventoRuta
 import com.example.mygos.ui.foro.ForoRuta
+import com.example.mygos.ui.perfil.EditarPerfilRuta
 import com.example.mygos.ui.perfil.PerfilRuta
 import com.example.mygos.ui.tribus.ChatRuta
 import com.example.mygos.ui.tribus.EncuentroRuta
@@ -49,6 +50,7 @@ object Rutas {
     const val MIS_EVENTOS = "mis_eventos"
     const val PUBLICAR_EVENTO = "publicar_evento"
     const val FORO = "foro"
+    const val EDITAR_PERFIL = "editar_perfil"
 
     fun evento(id: Int) = "evento/$id"
     fun tribus(id: Int) = "tribus/$id"
@@ -243,6 +245,7 @@ fun MygosNavHost(navController: NavHostController = rememberNavController()) {
                     onPublicar = { navController.navigate(Rutas.PUBLICAR_EVENTO) },
                     onForo = { navController.navigate(Rutas.FORO) },
                     onVerTribu = { navController.navigate(Rutas.tribu(it.id)) },
+                    onEditar = { navController.navigate(Rutas.EDITAR_PERFIL) },
                     // borra toda la pila: con "atras" no se puede volver a una pantalla de la sesion cerrada
                     onSesionCerrada = {
                         navController.navigate(Rutas.BIENVENIDA) {
@@ -250,6 +253,12 @@ fun MygosNavHost(navController: NavHostController = rememberNavController()) {
                         }
                     }
                 )
+            }
+        }
+
+        composable(Rutas.EDITAR_PERFIL) {
+            ConSesion(navController) { usuario ->
+                EditarPerfilRuta(usuario = usuario, onVolver = { navController.popBackStack() })
             }
         }
 

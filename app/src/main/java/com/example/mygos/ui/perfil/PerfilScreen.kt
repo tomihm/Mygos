@@ -1,5 +1,6 @@
 package com.example.mygos.ui.perfil
 
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -83,6 +84,7 @@ fun PerfilRuta(
     onPublicar: () -> Unit,
     onForo: () -> Unit,
     onVerTribu: (Tribu) -> Unit,
+    onEditar: () -> Unit,
     onSesionCerrada: () -> Unit,
     viewModel: PerfilViewModel = viewModel { PerfilViewModel(usuario.id) }
 ) {
@@ -95,6 +97,7 @@ fun PerfilRuta(
         onPublicar = onPublicar,
         onForo = onForo,
         onVerTribu = onVerTribu,
+        onEditar = onEditar,
         onPedirCerrar = viewModel::pedirCerrarSesion,
         onCancelarCerrar = viewModel::cancelarCierre,
         onCerrar = {
@@ -114,6 +117,7 @@ fun PerfilScreen(
     onPublicar: () -> Unit,
     onForo: () -> Unit,
     onVerTribu: (Tribu) -> Unit,
+    onEditar: () -> Unit,
     onPedirCerrar: () -> Unit,
     onCancelarCerrar: () -> Unit,
     onCerrar: () -> Unit
@@ -208,6 +212,10 @@ fun PerfilScreen(
                     }
                 }
                 Spacer(modifier = Modifier.height(22.dp))
+                Subtitulo("Tu cuenta")
+                Spacer(modifier = Modifier.height(10.dp))
+                FilaOpcion(Icons.Filled.Edit, "Editar perfil", onEditar)
+                Spacer(modifier = Modifier.height(22.dp))
                 Subtitulo("Como organizador")
                 Spacer(modifier = Modifier.height(10.dp))
                 FilaOpcion(Icons.Filled.Event, "Mis eventos", onMisEventos)
@@ -272,7 +280,7 @@ fun PerfilPreview() {
         PerfilScreen(
             valeM,
             PerfilEstado("vale@mygos.cl", 1, 0, TribuConEvento(tribusIniciales[1], eventosIniciales[0]), listOf("Jazz", "Baile", "Cine")),
-            {}, {}, {}, {}, {}, {}, {}, {}
+            {}, {}, {}, {}, {}, {}, {}, {}, {}
         )
     }
 }

@@ -55,6 +55,9 @@ data class TribuXano(
     val afinidad: Int
 )
 
+// Lo que se puede cambiar al editar el perfil
+data class CambioPerfil(val nombre: String, val iniciales: String, val color: Int)
+
 // Solo se cambian los integrantes al unirse o salir de una tribu
 data class CambioIntegrantes(val integrantes: List<Int>)
 
@@ -99,6 +102,9 @@ interface MygosApi {
 
     @GET("tribu/{id}")
     suspend fun tribu(@Path("id") id: Int): TribuXano
+
+    @PATCH("usuario/{id}")
+    suspend fun editarUsuario(@Path("id") id: Int, @Body cambio: CambioPerfil): UsuarioXano
 
     @PATCH("tribu/{id}")
     suspend fun cambiarIntegrantes(@Path("id") id: Int, @Body cambio: CambioIntegrantes): TribuXano
