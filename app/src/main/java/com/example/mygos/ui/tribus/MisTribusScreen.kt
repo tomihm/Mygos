@@ -1,5 +1,10 @@
 package com.example.mygos.ui.tribus
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import com.example.mygos.ui.theme.Naranja
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -71,71 +76,100 @@ fun MisTribusRuta(
 ) {
     val tribus by viewModel.tribus.collectAsState()
     val sugeridos by viewModel.sugeridos.collectAsState()
-    MisTribusScreen(tribus = tribus, sugeridos = sugeridos, onVerTribu = onVerTribu, onVerEvento = onVerEvento, onIrASeccion = onIrASeccion)
+    val recargando by viewModel.recargando.collectAsState()
+    MisTribusScreen(
+        tribus = tribus,
+        sugeridos = sugeridos,
+        onVerTribu = onVerTribu,
+        onVerEvento = onVerEvento,
+        onIrASeccion = onIrASeccion,
+        recargando = recargando,
+        onRecargar = viewModel::recargar
+    )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun MisTribusScreen(
     tribus: List<TribuConEvento>,
     sugeridos: List<Evento>,
     onVerTribu: (Tribu) -> Unit,
     onVerEvento: (Evento) -> Unit,
-    onIrASeccion: (Seccion) -> Unit
+    onIrASeccion: (Seccion) -> Unit,
+    recargando: Boolean = false,
+    onRecargar: () -> Unit = {}
 ) {
     Column(
         modifier = Modifier
             .fillMaxSize()
             .background(Fondo)
     ) {
-        LazyColumn(
+        val estadoRecarga = rememberPullToRefreshState()
+        PullToRefreshBox(
+            isRefreshing = recargando,
+            onRefresh = onRecargar,
+            state = estadoRecarga,
             modifier = Modifier
                 .weight(1f)
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                Titulo("Mis", "tribus")
-                Text(
-                    text = "Antes, durante y después de cada evento",
-                    color = TextoSuave,
-                    fontFamily = Nunito,
-                    fontSize = 15.sp
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = estadoRecarga,
+                    isRefreshing = recargando,
+                    containerColor = Tarjeta,
+                    color = Naranja,
+                    modifier = Modifier.align(Alignment.TopCenter)
                 )
-                Spacer(modifier = Modifier.height(14.dp))
             }
-            if (tribus.isEmpty()) {
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 24.dp, bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
                 item {
-                    SinTribus(onExplorar = { onIrASeccion(Seccion.EVENTOS) })
+                    Titulo("Mis", "tribus")
+                    Text(
+                        text = "Antes, durante y después de cada evento",
+                        color = TextoSuave,
+                        fontFamily = Nunito,
+                        fontSize = 15.sp
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
                 }
-            } else {
-                val (pasadas, proximas) = tribus.partition { it.evento.pasado }
-                if (proximas.isNotEmpty()) {
-                    item { TituloGrupo("PRÓXIMAS") }
-                    items(proximas, key = { it.tribu.id }) { item ->
-                        FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
-                    }
-                }
-                if (pasadas.isNotEmpty()) {
+                if (tribus.isEmpty()) {
                     item {
-                        Spacer(modifier = Modifier.height(8.dp))
-                        TituloGrupo("PASADAS")
+                        SinTribus(onExplorar = { onIrASeccion(Seccion.EVENTOS) })
                     }
-                    items(pasadas, key = { it.tribu.id }) { item ->
-                        // Las pasadas se ven apagadas pero se pueden abrir para ver el muro y el chat
-                        Box(modifier = Modifier.alpha(0.55f)) {
+                } else {
+                    val (pasadas, proximas) = tribus.partition { it.evento.pasado }
+                    if (proximas.isNotEmpty()) {
+                        item { TituloGrupo("PRÓXIMAS") }
+                        items(proximas, key = { it.tribu.id }) { item ->
                             FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
                         }
                     }
+                    if (pasadas.isNotEmpty()) {
+                        item {
+                            Spacer(modifier = Modifier.height(8.dp))
+                            TituloGrupo("PASADAS")
+                        }
+                        items(pasadas, key = { it.tribu.id }) { item ->
+                            // Las pasadas se ven apagadas pero se pueden abrir para ver el muro y el chat
+                            Box(modifier = Modifier.alpha(0.55f)) {
+                                FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
+                            }
+                        }
+                    }
                 }
-            }
-            if (sugeridos.isNotEmpty()) {
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                    TituloGrupo("BUSCA TRIBU PARA")
-                }
-                items(sugeridos, key = { "evento-${it.id}" }) { evento ->
-                    FilaSugerencia(evento, onClick = { onVerEvento(evento) })
+                if (sugeridos.isNotEmpty()) {
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TituloGrupo("BUSCA TRIBU PARA")
+                    }
+                    items(sugeridos, key = { "evento-${it.id}" }) { evento ->
+                        FilaSugerencia(evento, onClick = { onVerEvento(evento) })
+                    }
                 }
             }
         }

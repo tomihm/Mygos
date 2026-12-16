@@ -1,5 +1,9 @@
 package com.example.mygos.ui.eventos
 
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.filled.Close
@@ -110,6 +114,7 @@ fun ExplorarRuta(
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ExplorarScreen(
     usuario: Usuario,
@@ -126,43 +131,62 @@ fun ExplorarScreen(
             .fillMaxSize()
             .background(Fondo)
     ) {
-        LazyColumn(
+        // Deslizar hacia abajo vuelve a traer los datos de Xano
+        val estadoRecarga = rememberPullToRefreshState()
+        val recargando = estado.cargando && estado.eventos.isNotEmpty()
+        PullToRefreshBox(
+            isRefreshing = recargando,
+            onRefresh = onReintentar,
+            state = estadoRecarga,
             modifier = Modifier
                 .weight(1f)
                 .statusBarsPadding(),
-            contentPadding = PaddingValues(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp)
-        ) {
-            item {
-                Encabezado(usuario)
-            }
-            item {
-                Buscador(estado.busqueda, onBuscar)
-            }
-            item {
-                Filtros(
-                    categorias = estado.categorias,
-                    seleccionada = estado.categoria,
-                    onSeleccionar = onElegirCategoria
+            indicator = {
+                PullToRefreshDefaults.Indicator(
+                    state = estadoRecarga,
+                    isRefreshing = recargando,
+                    containerColor = Tarjeta,
+                    color = Naranja,
+                    modifier = Modifier.align(Alignment.TopCenter)
                 )
             }
-            if (estado.cargando && estado.eventos.isEmpty()) {
-                items(2) {
-                    Esqueleto(
-                        Modifier
-                            .padding(horizontal = 20.dp)
-                            .fillMaxWidth()
-                            .height(246.dp),
-                        RoundedCornerShape(26.dp)
+        ) {
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                item {
+                    Encabezado(usuario)
+                }
+                item {
+                    Buscador(estado.busqueda, onBuscar)
+                }
+                item {
+                    Filtros(
+                        categorias = estado.categorias,
+                        seleccionada = estado.categoria,
+                        onSeleccionar = onElegirCategoria
                     )
                 }
-            } else if (estado.eventos.isEmpty() && (estado.busqueda.isNotBlank() || estado.categoria != "Todos")) {
-                item { SinResultados(onLimpiar = { onBuscar(""); onElegirCategoria("Todos") }) }
-            } else if (estado.eventos.isEmpty()) {
-                item { SinEventos(onReintentar) }
-            }
-            items(estado.eventos, key = { it.id }) { evento ->
-                TarjetaEvento(evento, onClick = { onVerEvento(evento) }, modifier = Modifier.animateItem())
+                if (estado.cargando && estado.eventos.isEmpty()) {
+                    items(2) {
+                        Esqueleto(
+                            Modifier
+                                .padding(horizontal = 20.dp)
+                                .fillMaxWidth()
+                                .height(246.dp),
+                            RoundedCornerShape(26.dp)
+                        )
+                    }
+                } else if (estado.eventos.isEmpty() && (estado.busqueda.isNotBlank() || estado.categoria != "Todos")) {
+                    item { SinResultados(onLimpiar = { onBuscar(""); onElegirCategoria("Todos") }) }
+                } else if (estado.eventos.isEmpty()) {
+                    item { SinEventos(onReintentar) }
+                }
+                items(estado.eventos, key = { it.id }) { evento ->
+                    TarjetaEvento(evento, onClick = { onVerEvento(evento) }, modifier = Modifier.animateItem())
+                }
             }
         }
         BarraInferior(actual = Seccion.EVENTOS, misTribus = estado.misTribus, onIr = onIrASeccion)

@@ -10,12 +10,29 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 
 // Cada tribu va junto a su evento para mostrar el nombre, la fecha y la foto
 data class TribuConEvento(val tribu: Tribu, val evento: Evento)
 
 class MisTribusViewModel(usuarioId: Int) : ViewModel() {
+
+    val recargando = MutableStateFlow(false)
+
+    // Al deslizar hacia abajo se vuelven a pedir las tribus y eventos a Xano. Si falla se queda con lo que tenia
+    fun recargar() {
+        recargando.value = true
+        viewModelScope.launch {
+            try {
+                TribuRepository.cargar()
+                EventoRepository.cargar()
+            } catch (e: Exception) {
+            }
+            recargando.value = false
+        }
+    }
 
     val tribus: StateFlow<List<TribuConEvento>> = combine(
         TribuRepository.misTribus(usuarioId),
