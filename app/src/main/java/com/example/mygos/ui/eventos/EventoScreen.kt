@@ -1,5 +1,9 @@
 package com.example.mygos.ui.eventos
 
+import android.content.Context
+import android.content.Intent
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -69,11 +73,22 @@ fun EventoRuta(
 ) {
     val evento by viewModel.evento.collectAsState()
     // mientras el evento no llega no se dibuja nada
-    evento?.let { EventoScreen(it, onVolver, onBuscarTribu) }
+    val context = LocalContext.current
+    evento?.let { EventoScreen(it, onVolver, onBuscarTribu, onCompartir = { compartir(context, it) }) }
+}
+
+// Abre el menu de Android para mandar el evento por WhatsApp, correo, etc.
+private fun compartir(context: Context, evento: Evento) {
+    val texto = "¿Vamos juntos? ${evento.titulo}\n${evento.fecha} · ${evento.hora}\n${evento.lugar}\n\nBusca tu tribu en Mygos."
+    val intent = Intent(Intent.ACTION_SEND).apply {
+        type = "text/plain"
+        putExtra(Intent.EXTRA_TEXT, texto)
+    }
+    context.startActivity(Intent.createChooser(intent, "Compartir evento"))
 }
 
 @Composable
-fun EventoScreen(evento: Evento, onVolver: () -> Unit, onBuscarTribu: () -> Unit) {
+fun EventoScreen(evento: Evento, onVolver: () -> Unit, onBuscarTribu: () -> Unit, onCompartir: () -> Unit = {}) {
     Box(
         modifier = Modifier
             .fillMaxSize()
@@ -232,13 +247,20 @@ fun EventoScreen(evento: Evento, onVolver: () -> Unit, onBuscarTribu: () -> Unit
                 .fillMaxWidth()
                 .background(Brush.verticalGradient(0f to Fondo.copy(alpha = 0.85f), 1f to Fondo.copy(alpha = 0f)))
                 .statusBarsPadding()
-                .padding(start = 16.dp, top = 10.dp, bottom = 14.dp)
+                .padding(start = 16.dp, end = 16.dp, top = 10.dp, bottom = 14.dp)
         ) {
             BotonCircular(
                 icono = Icons.AutoMirrored.Filled.ArrowBack,
                 descripcion = "Volver",
                 onClick = onVolver,
                 fondo = Fondo.copy(alpha = 0.55f)
+            )
+            BotonCircular(
+                icono = Icons.Filled.Share,
+                descripcion = "Compartir evento",
+                onClick = onCompartir,
+                fondo = Fondo.copy(alpha = 0.55f),
+                modifier = Modifier.align(Alignment.TopEnd)
             )
         }
 
