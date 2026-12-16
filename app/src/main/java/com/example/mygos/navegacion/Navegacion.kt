@@ -192,6 +192,7 @@ fun MygosNavHost(navController: NavHostController = rememberNavController()) {
                 MisTribusRuta(
                     usuario = usuario,
                     onVerTribu = { navController.navigate(Rutas.tribu(it.id)) },
+                    onVerEvento = { navController.navigate(Rutas.evento(it.id)) },
                     onIrASeccion = { irASeccion(navController, it) }
                 )
             }

@@ -9,6 +9,7 @@ import com.example.mygos.repository.TribuRepository
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 // Cada tribu va junto a su evento para mostrar el nombre, la fecha y la foto
@@ -24,4 +25,9 @@ class MisTribusViewModel(usuarioId: Int) : ViewModel() {
             eventos.find { it.id == tribu.eventoId }?.let { TribuConEvento(tribu, it) }
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
+
+    // Los 3 eventos mas cercanos donde todavia no tiene tribu (los eventos ya vienen ordenados por fecha)
+    val sugeridos: StateFlow<List<Evento>> = EventoRepository.eventos()
+        .map { eventos -> eventos.filter { !it.pasado && !it.yaTienesTribu }.take(3) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), emptyList())
 }

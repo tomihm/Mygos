@@ -40,6 +40,7 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.example.mygos.Evento
 import com.example.mygos.Tribu
 import com.example.mygos.Usuario
 import com.example.mygos.data.eventosIniciales
@@ -64,17 +65,21 @@ import com.example.mygos.viewmodel.TribuConEvento
 fun MisTribusRuta(
     usuario: Usuario,
     onVerTribu: (Tribu) -> Unit,
+    onVerEvento: (Evento) -> Unit,
     onIrASeccion: (Seccion) -> Unit,
     viewModel: MisTribusViewModel = viewModel { MisTribusViewModel(usuario.id) }
 ) {
     val tribus by viewModel.tribus.collectAsState()
-    MisTribusScreen(tribus = tribus, onVerTribu = onVerTribu, onIrASeccion = onIrASeccion)
+    val sugeridos by viewModel.sugeridos.collectAsState()
+    MisTribusScreen(tribus = tribus, sugeridos = sugeridos, onVerTribu = onVerTribu, onVerEvento = onVerEvento, onIrASeccion = onIrASeccion)
 }
 
 @Composable
 fun MisTribusScreen(
     tribus: List<TribuConEvento>,
+    sugeridos: List<Evento>,
     onVerTribu: (Tribu) -> Unit,
+    onVerEvento: (Evento) -> Unit,
     onIrASeccion: (Seccion) -> Unit
 ) {
     Column(
@@ -124,6 +129,15 @@ fun MisTribusScreen(
                     }
                 }
             }
+            if (sugeridos.isNotEmpty()) {
+                item {
+                    Spacer(modifier = Modifier.height(8.dp))
+                    TituloGrupo("BUSCA TRIBU PARA")
+                }
+                items(sugeridos, key = { "evento-${it.id}" }) { evento ->
+                    FilaSugerencia(evento, onClick = { onVerEvento(evento) })
+                }
+            }
         }
         BarraInferior(actual = Seccion.TRIBUS, misTribus = tribus.size, onIr = onIrASeccion)
     }
@@ -143,6 +157,29 @@ private fun TituloGrupo(texto: String) {
 
 @Composable
 fun FilaMiTribu(item: TribuConEvento, onClick: () -> Unit) {
+    FilaConFoto(
+        foto = item.evento.foto,
+        titulo = item.tribu.nombre,
+        detalle = "${item.evento.titulo} · ${item.evento.fecha}",
+        etiqueta = "${item.tribu.integrantes.size} personas",
+        onClick = onClick
+    )
+}
+
+// Evento proximo donde el usuario aun no tiene tribu
+@Composable
+fun FilaSugerencia(evento: Evento, onClick: () -> Unit) {
+    FilaConFoto(
+        foto = evento.foto,
+        titulo = evento.titulo,
+        detalle = "${evento.fecha} · ${evento.hora}",
+        etiqueta = if (evento.tribus == 1) "1 tribu" else "${evento.tribus} tribus",
+        onClick = onClick
+    )
+}
+
+@Composable
+private fun FilaConFoto(foto: Int, titulo: String, detalle: String, etiqueta: String, onClick: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -153,7 +190,7 @@ fun FilaMiTribu(item: TribuConEvento, onClick: () -> Unit) {
         verticalAlignment = Alignment.CenterVertically
     ) {
         Image(
-            painter = painterResource(item.evento.foto),
+            painter = painterResource(foto),
             contentDescription = null,
             contentScale = ContentScale.Crop,
             modifier = Modifier
@@ -163,7 +200,7 @@ fun FilaMiTribu(item: TribuConEvento, onClick: () -> Unit) {
         Spacer(modifier = Modifier.width(12.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
-                text = item.tribu.nombre,
+                text = titulo,
                 color = TextoClaro,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Black,
@@ -172,7 +209,7 @@ fun FilaMiTribu(item: TribuConEvento, onClick: () -> Unit) {
                 overflow = TextOverflow.Ellipsis
             )
             Text(
-                text = "${item.evento.titulo} · ${item.evento.fecha}",
+                text = detalle,
                 color = TextoSuave,
                 fontFamily = Nunito,
                 fontSize = 12.sp,
@@ -188,7 +225,7 @@ fun FilaMiTribu(item: TribuConEvento, onClick: () -> Unit) {
                 .padding(horizontal = 10.dp, vertical = 5.dp)
         ) {
             Text(
-                text = "${item.tribu.integrantes.size} personas",
+                text = etiqueta,
                 color = Fondo,
                 fontFamily = Nunito,
                 fontWeight = FontWeight.Black,
@@ -234,7 +271,9 @@ fun MisTribusPreview() {
     MygosTheme {
         MisTribusScreen(
             tribus = listOf(TribuConEvento(tribusIniciales[1], eventosIniciales[0])),
+            sugeridos = eventosIniciales.drop(1),
             onVerTribu = {},
+            onVerEvento = {},
             onIrASeccion = {}
         )
     }
