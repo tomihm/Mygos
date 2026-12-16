@@ -1,6 +1,7 @@
 package com.example.mygos.repository
 
 import com.example.mygos.Evento
+import com.example.mygos.Fechas
 import com.example.mygos.R
 import com.example.mygos.Tribu
 import com.example.mygos.Usuario
@@ -13,7 +14,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.update
 import java.util.Calendar
-import java.util.TimeZone
 
 // Los eventos estan en Xano. Se arman junto a las tribus para saber cuantas tiene
 // cada uno y si el usuario ya esta en alguna
@@ -25,11 +25,11 @@ object EventoRepository {
 
     private val base = MutableStateFlow<List<Evento>>(emptyList())
 
-    private val meses = listOf("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre")
-    private val dias = listOf("Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado")
-
+    // Ordenados por fecha, el mas cercano primero
     suspend fun cargar() {
-        base.value = api.eventos().map { aEvento(it) }
+        base.value = api.eventos()
+            .sortedBy { Fechas.leer(it.fecha)?.timeInMillis ?: Long.MAX_VALUE }
+            .map { aEvento(it) }
     }
 
     // Flow: cada vez que cambian los eventos o las tribus, entrega la lista de nuevo
@@ -55,16 +55,15 @@ object EventoRepository {
         descripcion: String,
         organizador: Usuario
     ) {
-        val dia = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply { timeInMillis = fechaUtc }
-        val numero = dia.get(Calendar.DAY_OF_MONTH)
-        val mes = meses[dia.get(Calendar.MONTH)]
+        val fecha = Fechas.desdeSelector(fechaUtc)
+        val dia = Fechas.leer(fecha)!!
         val nuevo = api.crearEvento(
             EventoXano(
                 titulo = titulo.trim(),
                 organizadorId = organizador.id,
                 hora = hora,
-                mes = mes.take(3).uppercase(),
-                dia = numero.toString().padStart(2, '0'),
+                mes = Fechas.etiquetaMes(dia, Calendar.getInstance()),
+                dia = Fechas.numeroDia(dia),
                 categoria = categoria,
                 foto = when (categoria) {
                     "Cine" -> "evento_cine"
@@ -73,7 +72,7 @@ object EventoRepository {
                 },
                 // el organizador aparece como primer asistente
                 asistentes = listOf(organizador.id),
-                fecha = "${dias[dia.get(Calendar.DAY_OF_WEEK) - 1]} $numero de $mes",
+                fecha = fecha,
                 horario = hora,
                 lugar = lugar.trim(),
                 // Los eventos nuevos quedan en el centro de Santiago porque el formulario todavia no pide la ubicacion
@@ -95,28 +94,34 @@ object EventoRepository {
         else -> R.drawable.evento_vinilos
     }
 
-    private fun aEvento(fila: EventoXano) = Evento(
-        id = fila.id ?: 0,
-        titulo = fila.titulo,
-        organizador = CuentaRepository.usuario(fila.organizadorId),
-        hora = fila.hora,
-        mes = fila.mes,
-        dia = fila.dia,
-        categoria = fila.categoria,
-        foto = fotoDe(fila.foto),
-        // tribus y yaTienesTribu se calculan en completar
-        tribus = 0,
-        yaTienesTribu = false,
-        asistentes = fila.asistentes.map { CuentaRepository.usuario(it) },
-        fecha = fila.fecha,
-        horario = fila.horario,
-        lugar = fila.lugar,
-        latitud = fila.latitud,
-        longitud = fila.longitud,
-        detalleLugar = fila.detalleLugar,
-        descripcion = fila.descripcion,
-        buscanGrupo = fila.buscanGrupo
-    )
+    // Si la fecha no se puede leer se usan los textos guardados en Xano tal cual
+    private fun aEvento(fila: EventoXano): Evento {
+        val hoy = Calendar.getInstance()
+        val dia = Fechas.leer(fila.fecha)
+        return Evento(
+            id = fila.id ?: 0,
+            titulo = fila.titulo,
+            organizador = CuentaRepository.usuario(fila.organizadorId),
+            hora = fila.hora,
+            mes = if (dia != null) Fechas.etiquetaMes(dia, hoy) else fila.mes,
+            dia = if (dia != null) Fechas.numeroDia(dia) else fila.dia,
+            categoria = fila.categoria,
+            foto = fotoDe(fila.foto),
+            // tribus y yaTienesTribu se calculan en completar
+            tribus = 0,
+            yaTienesTribu = false,
+            asistentes = fila.asistentes.map { CuentaRepository.usuario(it) },
+            fecha = if (dia != null) Fechas.textoLargo(dia, hoy) else fila.fecha,
+            horario = fila.horario,
+            lugar = fila.lugar,
+            latitud = fila.latitud,
+            longitud = fila.longitud,
+            detalleLugar = fila.detalleLugar,
+            descripcion = fila.descripcion,
+            buscanGrupo = fila.buscanGrupo,
+            pasado = dia != null && Fechas.diasHasta(dia, hoy) < 0
+        )
+    }
 
     private fun completar(evento: Evento, tribus: List<Tribu>): Evento {
         val delEvento = tribus.filter { it.eventoId == evento.id }

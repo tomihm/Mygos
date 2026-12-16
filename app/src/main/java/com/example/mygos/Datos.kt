@@ -37,7 +37,9 @@ data class Evento(
     val longitud: Double,
     val detalleLugar: String,
     val descripcion: String,
-    val buscanGrupo: Int
+    val buscanGrupo: Int,
+    // true si la fecha ya paso: no sale en Explorar y su tribu pasa a "Pasadas"
+    val pasado: Boolean = false
 )
 
 data class Tribu(
