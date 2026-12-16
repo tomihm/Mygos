@@ -235,14 +235,18 @@ fun TribuDetalleScreen(
                     ) {
                         Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = Verde, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(6.dp))
-                        Text("Ya eres parte de esta tribu", color = Verde, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
+                        // Si el evento ya paso se recuerda que fueron juntos
+                        val texto = if (evento.pasado) "Fueron juntos a este evento" else "Ya eres parte de esta tribu"
+                        Text(texto, color = Verde, fontFamily = Nunito, fontWeight = FontWeight.ExtraBold, fontSize = 14.sp)
                     }
                     Spacer(modifier = Modifier.height(12.dp))
                     BotonNaranja(texto = "Ir al chat de la tribu", onClick = onChat, icono = Icons.AutoMirrored.Filled.Chat)
                     Spacer(modifier = Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         BotonContorno(texto = "Muro", onClick = onMuro, icono = Icons.Filled.PhotoLibrary, modifier = Modifier.weight(1f))
-                        BotonContorno(texto = "Salir", onClick = onPedirSalir, icono = Icons.AutoMirrored.Filled.Logout, modifier = Modifier.weight(1f))
+                        if (!evento.pasado) {
+                            BotonContorno(texto = "Salir", onClick = onPedirSalir, icono = Icons.AutoMirrored.Filled.Logout, modifier = Modifier.weight(1f))
+                        }
                     }
                 }
                 estado.llena -> {

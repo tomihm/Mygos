@@ -29,6 +29,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
@@ -103,23 +104,41 @@ fun MisTribusScreen(
                     SinTribus(onExplorar = { onIrASeccion(Seccion.EVENTOS) })
                 }
             } else {
-                item {
-                    Text(
-                        text = "PRÓXIMAS",
-                        color = TextoGris,
-                        fontFamily = Nunito,
-                        fontWeight = FontWeight.ExtraBold,
-                        fontSize = 12.sp,
-                        letterSpacing = 0.72.sp
-                    )
+                val (pasadas, proximas) = tribus.partition { it.evento.pasado }
+                if (proximas.isNotEmpty()) {
+                    item { TituloGrupo("PRÓXIMAS") }
+                    items(proximas, key = { it.tribu.id }) { item ->
+                        FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
+                    }
                 }
-                items(tribus, key = { it.tribu.id }) { item ->
-                    FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
+                if (pasadas.isNotEmpty()) {
+                    item {
+                        Spacer(modifier = Modifier.height(8.dp))
+                        TituloGrupo("PASADAS")
+                    }
+                    items(pasadas, key = { it.tribu.id }) { item ->
+                        // Las pasadas se ven apagadas pero se pueden abrir para ver el muro y el chat
+                        Box(modifier = Modifier.alpha(0.55f)) {
+                            FilaMiTribu(item, onClick = { onVerTribu(item.tribu) })
+                        }
+                    }
                 }
             }
         }
         BarraInferior(actual = Seccion.TRIBUS, misTribus = tribus.size, onIr = onIrASeccion)
     }
+}
+
+@Composable
+private fun TituloGrupo(texto: String) {
+    Text(
+        text = texto,
+        color = TextoGris,
+        fontFamily = Nunito,
+        fontWeight = FontWeight.ExtraBold,
+        fontSize = 12.sp,
+        letterSpacing = 0.72.sp
+    )
 }
 
 @Composable

@@ -57,9 +57,11 @@ class ExplorarViewModel(usuarioId: Int) : ViewModel() {
         error,
         cargando
     ) { elegida, eventos, misTribus, mensaje, cargandoAhora ->
+        // Los eventos que ya pasaron no se muestran
+        val proximos = eventos.filter { !it.pasado }
         ExplorarEstado(
             categoria = elegida,
-            eventos = if (elegida == "Todos") eventos else eventos.filter { it.categoria == elegida },
+            eventos = if (elegida == "Todos") proximos else proximos.filter { it.categoria == elegida },
             misTribus = misTribus.size,
             error = mensaje,
             cargando = cargandoAhora
