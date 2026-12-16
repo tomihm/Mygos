@@ -78,10 +78,12 @@ class ForoViewModel(
                 if (editandoId == null) {
                     val nueva = repositorio.publicar(actual.titulo, actual.cuerpo, autor)
                     _estado.update { it.copy(publicaciones = listOf(nueva) + it.publicaciones) }
+                    Avisos.ok("Publicación creada")
                 } else {
                     val original = actual.publicaciones.first { it.id == editandoId }
                     val cambiada = repositorio.editar(original, actual.titulo, actual.cuerpo)
                     _estado.update { estado -> estado.copy(publicaciones = estado.publicaciones.map { if (it.id == editandoId) cambiada else it }) }
+                    Avisos.ok("Cambios guardados")
                 }
                 _estado.update { it.copy(titulo = "", cuerpo = "", editandoId = null, enviando = false) }
             } catch (e: Exception) {
@@ -106,6 +108,7 @@ class ForoViewModel(
             try {
                 repositorio.borrar(id)
                 _estado.update { estado -> estado.copy(publicaciones = estado.publicaciones.filter { it.id != id }) }
+                Avisos.ok("Publicación borrada")
             } catch (e: Exception) {
                 _estado.update { it.copy(error = SIN_CONEXION) }
             }

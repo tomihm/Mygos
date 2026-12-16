@@ -1,6 +1,5 @@
 package com.example.mygos.ui.tribus
 
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -35,6 +34,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import com.example.mygos.viewmodel.Avisos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -51,7 +51,6 @@ import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
@@ -98,7 +97,6 @@ fun TribusRuta(
     onVerTribu: (Tribu) -> Unit,
     viewModel: TribusViewModel = viewModel { TribusViewModel(eventoId) }
 ) {
-    val context = LocalContext.current
     val estado by viewModel.estado.collectAsState()
 
     LaunchedEffect(estado.unidoA) {
@@ -109,7 +107,7 @@ fun TribusRuta(
     }
     LaunchedEffect(estado.error) {
         if (estado.error.isNotEmpty()) {
-            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            Avisos.error(estado.error)
             viewModel.errorMostrado()
         }
     }

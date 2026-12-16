@@ -1,6 +1,5 @@
 package com.example.mygos.ui.tribus
 
-import android.widget.Toast
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -39,6 +38,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.example.mygos.viewmodel.Avisos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -50,7 +52,6 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +98,6 @@ fun TribuDetalleRuta(
     onMuro: () -> Unit,
     viewModel: TribuDetalleViewModel = viewModel { TribuDetalleViewModel(tribuId, usuario) }
 ) {
-    val context = LocalContext.current
     val estado by viewModel.estado.collectAsState()
 
     LaunchedEffect(estado.unido) {
@@ -109,7 +109,7 @@ fun TribuDetalleRuta(
     }
     LaunchedEffect(estado.error) {
         if (estado.error.isNotEmpty()) {
-            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            Avisos.error(estado.error)
             viewModel.errorMostrado()
         }
     }
@@ -338,7 +338,10 @@ fun YaTienesTribuScreen(
 ) {
     // La tarjeta sube y aparece despues de que entran las burbujas
     val tarjeta = remember { Animatable(0f) }
+    val vibracion = LocalHapticFeedback.current
     LaunchedEffect(Unit) {
+        // Vibra junto con la celebracion de haberse unido
+        vibracion.performHapticFeedback(HapticFeedbackType.Confirm)
         delay(450)
         tarjeta.animateTo(1f, tween(durationMillis = 400))
     }

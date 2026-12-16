@@ -1,6 +1,5 @@
 package com.example.mygos.ui.eventos
 
-import android.widget.Toast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -29,6 +28,7 @@ import androidx.compose.material3.TimePicker
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
+import com.example.mygos.viewmodel.Avisos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -36,7 +36,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -70,13 +69,12 @@ fun PublicarEventoRuta(
     viewModel: PublicarEventoViewModel = viewModel { PublicarEventoViewModel(usuario) }
 ) {
     val estado by viewModel.estado.collectAsState()
-    val context = LocalContext.current
     LaunchedEffect(estado.publicado) {
         if (estado.publicado) onPublicado()
     }
     LaunchedEffect(estado.error) {
         if (estado.error.isNotEmpty()) {
-            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            Avisos.error(estado.error)
             viewModel.errorMostrado()
         }
     }

@@ -78,6 +78,7 @@ class TribuDetalleViewModel(tribuId: Int, private val usuario: Usuario) : ViewMo
             try {
                 TribuRepository.salir(tribu, usuario)
                 local.update { it.copy(confirmarSalida = false) }
+                Avisos.ok("Saliste de ${tribu.nombre}")
             } catch (e: Exception) {
                 local.update { it.copy(confirmarSalida = false, error = SIN_CONEXION) }
             }

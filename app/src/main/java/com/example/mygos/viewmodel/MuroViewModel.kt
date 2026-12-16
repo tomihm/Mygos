@@ -66,6 +66,7 @@ class MuroViewModel(tribuId: Int, private val usuario: Usuario) : ViewModel() {
                     local.update { it.copy(error = "No se pudo leer la foto") }
                 } else {
                     MuroRepository.publicar(tribu.id, usuario, imagen)
+                    Avisos.ok("Foto publicada en el muro")
                 }
             } catch (e: Exception) {
                 local.update { it.copy(error = SIN_CONEXION) }

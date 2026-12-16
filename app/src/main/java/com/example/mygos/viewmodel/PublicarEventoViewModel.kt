@@ -85,6 +85,7 @@ class PublicarEventoViewModel(private val organizador: Usuario) : ViewModel() {
             try {
                 EventoRepository.publicar(actual.titulo, actual.categoria, actual.fecha, actual.hora, actual.lugar, actual.descripcion, organizador)
                 _estado.update { it.copy(publicado = true, enviando = false) }
+                Avisos.ok("Evento publicado")
             } catch (e: Exception) {
                 _estado.update { it.copy(enviando = false, error = SIN_CONEXION) }
             }

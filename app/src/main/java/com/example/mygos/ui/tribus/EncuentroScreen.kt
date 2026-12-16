@@ -7,7 +7,6 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.LinearEasing
@@ -42,6 +41,9 @@ import androidx.compose.material.icons.outlined.HelpOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.example.mygos.viewmodel.Avisos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -117,7 +119,7 @@ fun EncuentroRuta(
 
     LaunchedEffect(estado.error) {
         if (estado.error.isNotEmpty()) {
-            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            Avisos.error(estado.error)
             viewModel.errorMostrado()
         }
     }
@@ -158,7 +160,7 @@ private fun abrirMapa(context: Context, estado: EncuentroEstado) {
     try {
         context.startActivity(Intent(Intent.ACTION_VIEW, uri))
     } catch (e: ActivityNotFoundException) {
-        Toast.makeText(context, "No hay una app de mapas instalada", Toast.LENGTH_SHORT).show()
+        Avisos.error("No hay una app de mapas instalada")
     }
 }
 
@@ -172,6 +174,10 @@ fun EncuentroScreen(
     onComoLlegar: () -> Unit,
     onYaLlegue: () -> Unit
 ) {
+    val vibracion = LocalHapticFeedback.current
+    LaunchedEffect(estado.llegue) {
+        if (estado.llegue) vibracion.performHapticFeedback(HapticFeedbackType.Confirm)
+    }
     val tribu = estado.tribu ?: return
     val evento = estado.evento ?: return
     val distancia = estado.distancia

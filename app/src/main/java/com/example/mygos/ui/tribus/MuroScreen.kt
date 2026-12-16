@@ -6,7 +6,6 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
 import android.net.Uri
-import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
@@ -38,6 +37,9 @@ import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import com.example.mygos.viewmodel.Avisos
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -106,7 +108,7 @@ fun MuroRuta(
 
     LaunchedEffect(estado.error) {
         if (estado.error.isNotEmpty()) {
-            Toast.makeText(context, estado.error, Toast.LENGTH_SHORT).show()
+            Avisos.error(estado.error)
             viewModel.errorMostrado()
         }
     }
@@ -115,7 +117,6 @@ fun MuroRuta(
     val camara = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { guardada ->
         val foto = fotoPendiente
         if (guardada && foto != null) {
-            Toast.makeText(context, "Subiendo foto…", Toast.LENGTH_SHORT).show()
             viewModel.publicarFoto(foto, context.contentResolver)
         }
         fotoPendiente = null
@@ -128,7 +129,7 @@ fun MuroRuta(
             camara.launch(uri)
         } catch (e: ActivityNotFoundException) {
             fotoPendiente = null
-            Toast.makeText(context, "No hay una app de cámara en este teléfono", Toast.LENGTH_SHORT).show()
+            Avisos.error("No hay una app de cámara en este teléfono")
         }
     }
 
@@ -329,13 +330,17 @@ fun fotoDesdeXano(direccion: String): ImageBitmap? {
 
 @Composable
 fun ChipInsignia(texto: String, icono: ImageVector, marcada: Boolean, onClick: () -> Unit) {
+    val vibracion = LocalHapticFeedback.current
     Row(
         modifier = Modifier
             .height(32.dp)
             .clip(CircleShape)
             .background(if (marcada) Naranja else Tarjeta)
             .border(1.dp, if (marcada) Naranja else Color.White.copy(alpha = 0.15f), CircleShape)
-            .clickable { onClick() }
+            .clickable {
+                vibracion.performHapticFeedback(if (marcada) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn)
+                onClick()
+            }
             .padding(horizontal = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
