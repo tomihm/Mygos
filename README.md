@@ -20,14 +20,20 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
 | | Funcionalidad | Estado |
 |---|---|---|
 | 🔐 | **Crear cuenta e iniciar sesión** con validación por campo e íconos | ✅ Listo |
-| 🧭 | **Explorar eventos** con filtro por categoría (Todos, Música, Cine, Juegos) | ✅ Listo |
+| 🧭 | **Explorar eventos** ordenados por fecha, con filtro por categoría (Todos, Música, Cine, Juegos) y **buscador** por nombre, lugar u organizador | ✅ Listo |
+| 📅 | **Fechas reales**: "HOY", "Mañana" o el día de la semana según la fecha del teléfono; los eventos pasados no salen en Explorar | ✅ Listo |
+| 🔄 | **Deslizar hacia abajo para recargar** en Explorar y Mis tribus | ✅ Listo |
+| 📤 | **Compartir evento** con el menú de Android | ✅ Listo |
 | 👥 | **Tribus**: carrusel animado para elegir grupo (la tarjeta sale volando al unirte o saltar), detalle, unirse (una tribu por evento) y salir | ✅ Listo |
-| 🎉 | **¡Ya tienes tribu!** con animación de celebración | ✅ Listo |
+| 🎉 | **¡Ya tienes tribu!** con animación de celebración y vibración | ✅ Listo |
+| 🗂️ | **Mis tribus** separadas en próximas y pasadas, con sugerencias de eventos donde aún no tienes tribu | ✅ Listo |
 | 💬 | **Chat de la tribu** con mensajes guardados en Xano | ✅ Listo |
 | 📷 | **Muro de la tribu**: tomar fotos con la **cámara**, subirlas a Xano y dar insignias | ✅ Listo |
 | 📍 | **Modo encuentro**: distancia al lugar con **GPS**, "Ya llegué" y cómo llegar | ✅ Listo |
 | 🧑‍💼 | **Organizador**: publicar evento (con fecha y hora) y ver mis eventos | ✅ Listo |
-| 👤 | **Perfil** con foto, resumen y cerrar sesión | ✅ Listo |
+| 👤 | **Perfil** con foto, resumen, tu próximo plan, tus intereses y cerrar sesión | ✅ Listo |
+| ✏️ | **Editar perfil**: nombre y color del avatar, guardados en Xano | ✅ Listo |
+| 🔔 | **Avisos** con el estilo de la app (éxito o error) y vibración al confirmar | ✅ Listo |
 | 🖼️ | **Fotos de perfil** ficticias para los usuarios de prueba | ✅ Listo |
 | 🌐 | **Foro de la comunidad** con backend en **Xano**: ver, abrir, publicar, editar, borrar y comentar | ✅ Listo |
  
@@ -42,6 +48,9 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
 - **GPS**: permisos de ubicación + `FusedLocationProviderClient` (Google Play Services Location)
 - **Retrofit** + **Gson** para consumir la API REST hecha en **Xano**, con corrutinas (`suspend`). Todos los datos (cuentas, eventos, tribus, chat, muro y foro) se guardan en Xano
 - **SharedPreferences** solo para recordar quién tiene la sesión abierta en el teléfono
+- **Avisos**: `SnackbarHost` propio encima de toda la navegación (`ui/componentes/BarraAvisos.kt`) y vibración con `LocalHapticFeedback`
+- **Deslizar para recargar** con `PullToRefreshBox` de Material 3
+- **Compartir** con un `Intent.ACTION_SEND`
 - **Pruebas unitarias** con JUnit en `app/src/test`
 - Animaciones de Compose: `AnimatedVisibility`, `animateColorAsState`, `Animatable`, `spring`, `rememberInfiniteTransition`, `animateItem`
 - Modales: `AlertDialog` (salir de tribu, cerrar sesión), `DatePickerDialog` y selector de hora
@@ -55,6 +64,7 @@ App Android para descubrir eventos e ir acompañado: eliges un evento y la app t
 app/src/main/java/com/example/mygos/
 ├── MainActivity.kt, MygosApp.kt   # Entrada de la app; MygosApp restaura la sesión
 ├── Datos.kt                       # Modelos: Usuario, Cuenta, Evento, Tribu, Publicacion, Mensaje
+├── Fechas.kt                      # Convierte la fecha guardada ("2026-12-20") en HOY, Mañana o el día
 ├── data/                          # Datos de ejemplo para las previews
 ├── remote/                        # Retrofit: endpoints de Xano (ForoApi, MygosApi), filas del JSON y cliente
 ├── repository/                    # Fuente de datos de cada tema (cuentas, eventos, tribus, chat, muro, foro)
@@ -62,11 +72,11 @@ app/src/main/java/com/example/mygos/
 ├── viewmodel/                     # Un ViewModel por pantalla, con su estado
 ├── navegacion/Navegacion.kt       # Rutas, NavHost y guardia de sesión
 └── ui/
-    ├── componentes/               # Piezas reutilizables: botones, campos, cabecera, barra inferior
+    ├── componentes/               # Piezas reutilizables: botones, campos, cabecera, barra inferior, avisos
     ├── cuenta/                    # Bienvenida, iniciar sesión, crear cuenta
     ├── eventos/                   # Explorar, detalle de evento, publicar, mis eventos
     ├── tribus/                    # Carrusel, detalle, ya tienes tribu, mis tribus, chat, muro, encuentro
-    ├── perfil/                    # Perfil
+    ├── perfil/                    # Perfil y editar perfil
     ├── foro/                      # Foro de la comunidad (API externa)
     └── theme/                     # Colores, tipografía y tema
 ```
@@ -98,7 +108,7 @@ Toda la app usa un backend propio hecho en [Xano](https://www.xano.com). Xano ge
 | Tabla | Campos | Repositorio |
 |---|---|---|
 | `usuario` | nombre, iniciales, color, correo, clave | `CuentaRepository` |
-| `evento` | titulo, organizador_id, fecha, lugar, latitud, longitud, asistentes (lista de id)… | `EventoRepository` |
+| `evento` | titulo, organizador_id, fecha (`aaaa-mm-dd`), lugar, latitud, longitud, asistentes (lista de id)… | `EventoRepository` |
 | `tribu` | evento_id, nombre, integrantes (lista de id), cupos, intereses, plan, afinidad | `TribuRepository` |
 | `foto_muro` | tribu_id, autor_id, foto (dirección de la imagen) | `MuroRepository` |
 | `mensaje` | tribu_id, autor_id, texto | `ChatRepository` |
@@ -111,6 +121,7 @@ Las personas se guardan por su id y el repositorio las cambia por el `Usuario` c
 |---|---|---|
 | GET / POST | `/usuario` | Iniciar sesión, revisar correo repetido, crear cuenta |
 | GET | `/usuario/{id}` | Correo en el perfil |
+| PATCH | `/usuario/{id}` | Editar nombre y color del perfil |
 | GET / POST | `/evento` | Explorar, publicar evento |
 | GET | `/tribu`, `/tribu/{id}` | Tribus de cada evento, revisar cupos antes de unirse |
 | PATCH | `/tribu/{id}` | Unirse o salir de una tribu |
@@ -141,6 +152,9 @@ Capas: pantalla (UI) → ViewModel (estado, validación y errores de conexión) 
 ```
 
 - `ValidacionesTest`: correo, clave, fecha y título de publicación.
+- `FechasTest`: "Hoy", "Mañana", el día de la semana, eventos pasados y la fecha que entrega el selector.
+- `BuscarEventoTest`: el buscador encuentra por nombre, lugar u organizador sin importar tildes ni mayúsculas.
+- `InicialesTest`: las iniciales del avatar al crear la cuenta o editar el nombre.
 - `UnirseTribuTest`: no deja unirse a una tribu llena ni a una segunda tribu del mismo evento.
 - `ForoRepositoryTest`: usa una API falsa (sin internet) para revisar que las publicaciones más nuevas van primero, que al publicar se envía el texto sin espacios sobrantes y que solo llegan los comentarios de la publicación abierta.
 
@@ -168,14 +182,14 @@ El ícono es propio: los dos anillos de la bienvenida (amarillo y naranja) sobre
 2. Ábrelo en **Android Studio** y espera a que sincronice Gradle.
 3. Ejecuta en un emulador o dispositivo con **Android 7.0 (API 24)** o superior, con internet (los datos vienen de Xano).
 4. Entra con una cuenta de prueba (`vale@mygos.cl`, `nico@mygos.cl` o `cami@mygos.cl`, clave `1234`) o crea una.
-5. Para probar el modo encuentro en el emulador: **Extended controls → Location**, fija un punto cerca de Santiago centro.
+5. Para probar el modo encuentro en el emulador: **Extended controls → Location**, fija un punto cerca de Santiago centro (por ejemplo -33.4489, -70.6693).
  
 ---
  
 ## 🗺️ Próximos pasos
  
 - [ ] Ubicación real del evento al publicarlo
-- [ ] Ordenar eventos por fecha
+- [ ] Foto de perfil tomada con la cámara
 - [ ] Mapa dentro del modo encuentro
 ---
  
