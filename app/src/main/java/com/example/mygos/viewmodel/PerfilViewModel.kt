@@ -17,6 +17,10 @@ data class PerfilEstado(
     val correo: String = "",
     val tribus: Int = 0,
     val eventos: Int = 0,
+    // La tribu del evento mas cercano que todavia no pasa; null si no tiene ninguna
+    val proximoPlan: TribuConEvento? = null,
+    // Intereses de todas sus tribus, sin repetir
+    val intereses: List<String> = emptyList(),
     val confirmarCierre: Boolean = false
 )
 
@@ -33,10 +37,20 @@ class PerfilViewModel(usuarioId: Int) : ViewModel() {
             emit(try { CuentaRepository.correoDe(usuarioId) } catch (e: Exception) { "" })
         },
         TribuRepository.misTribus(usuarioId),
-        EventoRepository.deOrganizador(usuarioId),
+        EventoRepository.eventos(),
         confirmarCierre
     ) { correo, tribus, eventos, confirmar ->
-        PerfilEstado(correo, tribus.size, eventos.size, confirmar)
+        // eventos ya viene ordenado por fecha, asi que la primera tribu proxima es la mas cercana
+        val proximo = eventos.filter { !it.pasado }
+            .firstNotNullOfOrNull { evento -> tribus.find { it.eventoId == evento.id }?.let { TribuConEvento(it, evento) } }
+        PerfilEstado(
+            correo = correo,
+            tribus = tribus.size,
+            eventos = eventos.count { it.organizador.id == usuarioId },
+            proximoPlan = proximo,
+            intereses = tribus.flatMap { it.intereses }.distinct(),
+            confirmarCierre = confirmar
+        )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), PerfilEstado())
 
     fun pedirCerrarSesion() {

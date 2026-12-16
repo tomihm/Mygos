@@ -242,6 +242,7 @@ fun MygosNavHost(navController: NavHostController = rememberNavController()) {
                     onMisEventos = { navController.navigate(Rutas.MIS_EVENTOS) },
                     onPublicar = { navController.navigate(Rutas.PUBLICAR_EVENTO) },
                     onForo = { navController.navigate(Rutas.FORO) },
+                    onVerTribu = { navController.navigate(Rutas.tribu(it.id)) },
                     // borra toda la pila: con "atras" no se puede volver a una pantalla de la sesion cerrada
                     onSesionCerrada = {
                         navController.navigate(Rutas.BIENVENIDA) {

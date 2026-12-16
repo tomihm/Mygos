@@ -65,6 +65,14 @@ import com.example.mygos.ui.theme.TextoSuave
 import com.example.mygos.ui.theme.Verde
 import com.example.mygos.valeM
 import com.example.mygos.viewmodel.PerfilEstado
+import com.example.mygos.viewmodel.TribuConEvento
+import com.example.mygos.Tribu
+import com.example.mygos.data.eventosIniciales
+import com.example.mygos.data.tribusIniciales
+import com.example.mygos.ui.tribus.ChipInteres
+import com.example.mygos.ui.tribus.FilaMiTribu
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import com.example.mygos.viewmodel.PerfilViewModel
 
 @Composable
@@ -74,6 +82,7 @@ fun PerfilRuta(
     onMisEventos: () -> Unit,
     onPublicar: () -> Unit,
     onForo: () -> Unit,
+    onVerTribu: (Tribu) -> Unit,
     onSesionCerrada: () -> Unit,
     viewModel: PerfilViewModel = viewModel { PerfilViewModel(usuario.id) }
 ) {
@@ -85,6 +94,7 @@ fun PerfilRuta(
         onMisEventos = onMisEventos,
         onPublicar = onPublicar,
         onForo = onForo,
+        onVerTribu = onVerTribu,
         onPedirCerrar = viewModel::pedirCerrarSesion,
         onCancelarCerrar = viewModel::cancelarCierre,
         onCerrar = {
@@ -94,6 +104,7 @@ fun PerfilRuta(
     )
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun PerfilScreen(
     usuario: Usuario,
@@ -102,6 +113,7 @@ fun PerfilScreen(
     onMisEventos: () -> Unit,
     onPublicar: () -> Unit,
     onForo: () -> Unit,
+    onVerTribu: (Tribu) -> Unit,
     onPedirCerrar: () -> Unit,
     onCancelarCerrar: () -> Unit,
     onCerrar: () -> Unit
@@ -175,6 +187,26 @@ fun PerfilScreen(
                     CajaDato("TRIBUS", "${estado.tribus}", Modifier.weight(1f), grande = true)
                     CajaDato("EVENTOS PUBLICADOS", "${estado.eventos}", Modifier.weight(1f), grande = true)
                 }
+                val plan = estado.proximoPlan
+                if (plan != null) {
+                    Spacer(modifier = Modifier.height(22.dp))
+                    Subtitulo("Tu próximo plan")
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FilaMiTribu(plan, onClick = { onVerTribu(plan.tribu) })
+                }
+                if (estado.intereses.isNotEmpty()) {
+                    Spacer(modifier = Modifier.height(22.dp))
+                    Subtitulo("Tus intereses")
+                    Spacer(modifier = Modifier.height(10.dp))
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        for (interes in estado.intereses) {
+                            ChipInteres(interes)
+                        }
+                    }
+                }
                 Spacer(modifier = Modifier.height(22.dp))
                 Subtitulo("Como organizador")
                 Spacer(modifier = Modifier.height(10.dp))
@@ -237,6 +269,10 @@ fun FilaOpcion(icono: ImageVector, texto: String, onClick: () -> Unit) {
 @Composable
 fun PerfilPreview() {
     MygosTheme {
-        PerfilScreen(valeM, PerfilEstado("vale@mygos.cl", 1, 0), {}, {}, {}, {}, {}, {}, {})
+        PerfilScreen(
+            valeM,
+            PerfilEstado("vale@mygos.cl", 1, 0, TribuConEvento(tribusIniciales[1], eventosIniciales[0]), listOf("Jazz", "Baile", "Cine")),
+            {}, {}, {}, {}, {}, {}, {}, {}
+        )
     }
 }
